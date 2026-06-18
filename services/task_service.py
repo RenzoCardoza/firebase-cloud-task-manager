@@ -143,3 +143,14 @@ class TaskService:
 
         # return the data updated
         return self.get_task_by_id(user_id, task_id)
+    
+    # method that handles deleting a task
+    def delete_task(self, user_id, task_id):
+        # get the task to be deleted
+        task = self.get_task_by_id(user_id, task_id)
+
+        # firebase method to delete a document
+        self.tasks_collection.document(task_id).delete()
+
+        # return what was deleted
+        return task
