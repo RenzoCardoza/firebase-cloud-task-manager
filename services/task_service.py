@@ -74,3 +74,72 @@ class TaskService:
 
         # return the list
         return task_list
+    
+    # helper method that gets taks by its id
+    def get_task_by_id(self, user_id, task_id):
+        # check before looking up the taskid for a logged user and the task id not being empty
+        if not user_id:
+            raise ValueError("User id is required")
+        
+        if not task_id:
+            raise ValueError("Task id is required")
+
+        # find the task by the id
+        task = self.tasks_collection.document(task_id).get()
+
+        # if there is not taks raise the error
+        if not task.exists:
+            raise ValueError("Task not found.")
+        
+        # turn into dictionary the data retrieved
+        task_data = task.to_dict()
+
+        # raise error if the task retrieved does not match with the id of the user logged in
+        if task_data["user_id"] != user_id:
+            raise ValueError("Task not found or access denied.")
+
+        # return the data
+        return {
+            "id": task.id,
+            "user_id": task_data["user_id"],
+            "title": task_data["title"],
+            "description": task_data["description"],
+            "status": task_data["status"],
+            "created_at": task_data["created_at"]
+        }
+    
+    # method to handle updating a task
+    def update_task(self, user_id, task_id, title=None, description=None, status=None):
+        # retrieve the task using the id for logged user
+        self.get_task_by_id(user_id, task_id)
+
+        # set a new dictionary to add update data later
+        update_data = {}
+
+        # data validation - check for title, description and status
+        # if the title is not none, check if is empty, else add field to the dictionary
+        if title is not None:
+            if not title.strip():
+                raise ValueError("Task title cannot be empty.")
+            update_data["title"] = title.strip()
+
+        # same logic as above
+        if description is not None:
+            if not description.strip():
+                raise ValueError("Task description cannot be empty.")
+            update_data["description"] = description.strip()
+        # same
+        if status is not None:
+            if status not in ["pending", "completed"]:
+                raise ValueError("Status must be pending or completed.")
+            update_data["status"] = status
+
+        # if data is empty then raise error
+        if len(update_data) == 0:
+            raise ValueError("No update data provided.")
+
+        # use firebase method to update document
+        self.tasks_collection.document(task_id).update(update_data)
+
+        # return the data updated
+        return self.get_task_by_id(user_id, task_id)
